@@ -4,9 +4,8 @@ import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works
 import type { OpenTuiConfig } from "./config.ts";
 import type { FooterBuiltinSegment, FooterPosition, RegisteredFooterSegment } from "./footer-segments.ts";
 import type { IconGlyphs } from "./icons.ts";
-import { resolveGlyphs, resolveIconMode, runtimeSymbol } from "./icons.ts";
+import { resolveGlyphs, resolveIconMode } from "./icons.ts";
 import type { GitStatus } from "./git.ts";
-import type { RuntimeInfo } from "./runtime.ts";
 import type { LiveTps } from "./telemetry.ts";
 import {
 	alignRight,
@@ -118,20 +117,6 @@ function renderGitSegment(
 	}
 
 	return parts.join(" ");
-}
-
-function renderRuntimeSegment(
-	theme: Theme,
-	runtime: RuntimeInfo | null,
-	iconMode: OpenTuiConfig["icons"]["mode"],
-	spaceIcon: boolean,
-): string {
-	if (!runtime) return "";
-	const glyph = runtimeSymbol(runtime.name, iconMode);
-	const symbol = theme.fg("success", spaceIcon ? spaceFooterIcon(glyph) : glyph);
-	const version = runtime.version ? theme.fg("muted", runtime.version) : "";
-	const label = [symbol, version].filter(Boolean).join(" ");
-	return label;
 }
 
 function renderTimerSegment(theme: Theme, state: FooterState, glyphs: IconGlyphs): string {
@@ -288,11 +273,11 @@ type FooterLayoutMode = "plain" | "inline";
 // Empty built-ins retain their slots so before/after contributions remain visible.
 const FOOTER_ANCHORS: Record<FooterLayoutMode, Record<1 | 2, Record<FooterSide, readonly FooterBuiltinSegment[]>>> = {
 	plain: {
-		1: { left: ["cwd", "hostname", "sessionName", "git", "runtime", "timer"], right: ["context"] },
+		1: { left: ["cwd", "hostname", "sessionName", "git", "timer"], right: ["context"] },
 		2: { left: ["model"], right: ["tokens", "cost"] },
 	},
 	inline: {
-		1: { left: ["sessionName", "git"], right: ["cwd", "hostname", "runtime", "timer", "context"] },
+		1: { left: ["sessionName", "git"], right: ["cwd", "hostname", "timer", "context"] },
 		2: { left: ["model"], right: ["tokens", "cost"] },
 	},
 };
@@ -450,14 +435,6 @@ function renderFooterContent(
 		inlineTopLeftParts.push(leftParts.at(-1)!);
 		builtins.git = leftParts.at(-1)!;
 	}
-	if (segments.runtime) {
-		const runtimeSeg = renderRuntimeSegment(theme, state.runtime, config.icons.mode, segments.nerdIconSpacing);
-		if (runtimeSeg) {
-			leftParts.push({ text: runtimeSeg, priority: 0 });
-			inlineTopRightParts.push(leftParts.at(-1)!);
-			builtins.runtime = leftParts.at(-1)!;
-		}
-	}
 	const timerSeg = renderTimerSegment(theme, state, glyphs);
 	if (timerSeg) {
 		const liveTps = state.workingSince !== undefined && segments.liveTps
@@ -485,7 +462,7 @@ function renderFooterContent(
 	}
 	const allParts: PrioritizedSegment[] = [...leftParts];
 	if (contextText) {
-		// Context sheds with runtime, before git/session/host/timer/cwd.
+		// Context sheds before git/session/host/timer/cwd.
 		allParts.push({ text: contextText, compactText: contextCompact, priority: 0 });
 		// Context stays at the far right; cwd is the first item in this group.
 		inlineTopRightParts.push({ text: contextText, compactText: contextCompact, priority: 0 });

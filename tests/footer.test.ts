@@ -18,8 +18,7 @@ import { installFooter, shortHostname } from "../extensions/open-tui/footer.ts";
 import type { LiveTps } from "../extensions/open-tui/telemetry.ts";
 import { emptyGitStatus, readGitStatus, type GitStatus } from "../extensions/open-tui/git.ts";
 import { GitStatusRefresher } from "../extensions/open-tui/git-refresh.ts";
-import { detectNerdFont, resolveGlyphs, resolveIconMode, runtimeSymbol } from "../extensions/open-tui/icons.ts";
-import { clearRuntimeCache, readRuntimeInfo } from "../extensions/open-tui/runtime.ts";
+import { detectNerdFont, resolveGlyphs, resolveIconMode } from "../extensions/open-tui/icons.ts";
 import { getModelMeta, getUsageTotals, invalidateUsageCache, type FooterState } from "../extensions/open-tui/state.ts";
 import {
 	fitSegmentsByPriority,
@@ -477,7 +476,6 @@ function footerFixture(options: {
 	config.icons.mode = options.mode ?? "ascii";
 	const state: FooterState = {
 		git: emptyGitStatus(),
-		runtime: null,
 		workingSince: undefined,
 		lastDoneIn: undefined,
 		...options.state,
@@ -502,13 +500,13 @@ function footerFixture(options: {
 	return { component, config, state, handle };
 }
 
-test("narrow plain and inline footers keep cwd before runtime and context", () => {
+test("narrow plain and inline footers keep cwd before context", () => {
 	let cwd = "/work/projects/pi-open-tui";
 	const { component, handle } = footerFixture({
 		cwd: () => cwd,
-		state: { git: { ...emptyGitStatus(), branch: "main" }, runtime: { name: "nodejs", version: "24.6.0" } },
+		state: { git: { ...emptyGitStatus(), branch: "main" } },
 	});
-	// Width 59: the full cwd does not fit alongside git+runtime+context bar.
+	// Width 59: the full cwd does not fit alongside git+context bar.
 	// The footer compacts the cwd to its basename before dropping segments.
 	const out = component.render(59).join("\n");
 	assert.ok(out.includes("pi-o"), `cwd basename prefix missing\n${out}`);
@@ -614,7 +612,7 @@ test("provides inline footer content without duplicating native rows", () => {
 	assert.deepEqual(component.render(100), []);
 });
 
-// Icon modes and runtime detection.
+// Icon modes.
 test("auto gates Nerd icons by TTY and UTF-8 support", (t) => {
 	const envKeys = ["TERM_PROGRAM", "LC_TERMINAL", "WT_SESSION", "TERM", "LC_ALL", "LC_CTYPE", "LANG", "SSH_CONNECTION", "SSH_TTY"];
 	preserveEnvironment(t, envKeys);
@@ -722,13 +720,6 @@ test("can preserve provider name casing", () => {
 	assert.equal(getModelMeta(ctx, thinkingLevel, false).provider, "openAI");
 });
 
-test("uses the official Nerd Font runtime symbols", () => {
-	assert.equal(runtimeSymbol("nodejs", "nerd"), "\uE718");
-	assert.equal(runtimeSymbol("bun", "nerd"), "\uE76F");
-	assert.equal(runtimeSymbol("bun", "ascii"), "bun");
-	assert.equal(runtimeSymbol("bun", "unicode"), "bun");
-});
-
 test("unicode glyphs avoid private-use codepoints", () => {
 	const glyphs = resolveGlyphs("unicode");
 	for (const [key, glyph] of Object.entries(glyphs)) {
@@ -739,86 +730,6 @@ test("unicode glyphs avoid private-use codepoints", () => {
 		}
 	}
 	assert.equal(resolveGlyphs("unicode").cwd, "\u{1F4C1}");
-});
-
-test("prefers Bun lockfiles while preserving the Node fallback", async () => {
-	const cwd = mkdtempSync(join(tmpdir(), "open-tui-runtime-"));
-	try {
-		writeFileSync(join(cwd, "package.json"), "{}");
-		assert.equal((await readRuntimeInfo(cwd))?.name, "nodejs");
-
-		writeFileSync(join(cwd, "package-lock.json"), "{}");
-		assert.equal((await readRuntimeInfo(cwd))?.name, "nodejs");
-
-		writeFileSync(join(cwd, "bun.lock"), "");
-		assert.equal((await readRuntimeInfo(cwd))?.name, "bun");
-
-		rmSync(join(cwd, "bun.lock"));
-		writeFileSync(join(cwd, "bun.lockb"), "");
-		assert.equal((await readRuntimeInfo(cwd))?.name, "bun");
-
-		rmSync(join(cwd, "bun.lockb"));
-		assert.equal((await readRuntimeInfo(cwd))?.name, "nodejs");
-	} finally {
-		clearRuntimeCache();
-		rmSync(cwd, { recursive: true, force: true });
-	}
-});
-
-test("detects runtime project suffixes and Java versions on either output stream", () => {
-	const root = mkdtempSync(join(tmpdir(), "open-tui-runtime-"));
-	try {
-		const script = `
-			import assert from "node:assert/strict";
-			import childProcess from "node:child_process";
-			import { syncBuiltinESMExports } from "node:module";
-			import { mkdirSync, writeFileSync } from "node:fs";
-			import { join } from "node:path";
-			import { promisify } from "node:util";
-			let stdout = "";
-			let stderr = "";
-			let fail = false;
-			childProcess.execFile = Object.assign(() => {}, {
-				[promisify.custom]: async () => {
-					if (fail) throw new Error("version command failed");
-					return { stdout, stderr };
-				},
-			});
-			syncBuiltinESMExports();
-			const { readRuntimeInfo, clearRuntimeCache } = await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, "..", "extensions", "open-tui", "runtime.ts")).href)});
-			const root = ${JSON.stringify(root)};
-			for (const key of ["MESON_DEVENV", "IN_NIX_SHELL", "GUIX_ENVIRONMENT", "CONDA_DEFAULT_ENV", "PIXI_ENVIRONMENT_NAME", "SPACK_ENV"]) delete process.env[key];
-			for (const [marker, name] of [
-				["app.csproj", "dotnet"], ["app.fsproj", "dotnet"],
-				["app.nimble", "nim"], ["app.Rproj", "r"],
-				["app.cabal", "haskell"], ["app.opam", "ocaml"], ["main.scala", "scala"],
-				["CMakeLists.txt", "cpp"], ["Makefile", "cpp"],
-			]) {
-				const cwd = join(root, marker);
-				mkdirSync(cwd);
-				writeFileSync(join(cwd, marker), "", "utf8");
-				assert.equal((await readRuntimeInfo(cwd))?.name, name, marker);
-			}
-			const cwd = join(root, "java");
-			mkdirSync(cwd);
-			writeFileSync(join(cwd, "pom.xml"), "", "utf8");
-			for (const stream of ["stdout", "stderr"]) {
-				stdout = stream === "stdout" ? 'openjdk version "21.0.2"' : "launcher notice\\n";
-				stderr = stream === "stderr" ? 'openjdk version "21.0.2"' : "";
-				clearRuntimeCache();
-				assert.deepEqual(await readRuntimeInfo(cwd), { name: "java", version: "21.0.2" });
-			}
-			fail = true;
-			clearRuntimeCache();
-			assert.deepEqual(await readRuntimeInfo(cwd), { name: "java", version: undefined });
-		`;
-		execFileSync(process.execPath, ["--input-type=module", "-e", script], {
-			encoding: "utf8",
-			timeout: 15_000,
-		});
-	} finally {
-		rmSync(root, { recursive: true, force: true });
-	}
 });
 
 // Session usage and footer labels.
@@ -987,7 +898,6 @@ test("ASCII footer renders icons as semantic labels", () => {
 		cwd: () => "C:\\work\\project", entries, contextTokens: 250, effort: "high",
 		state: {
 			git: { ...emptyGitStatus(), branch: "main", modified: 2 },
-			runtime: { name: "nodejs", version: "24.6.0" },
 			workingSince: Date.now() - 2_000,
 		},
 		statuses: () => {
@@ -1001,7 +911,6 @@ test("ASCII footer renders icons as semantic labels", () => {
 		"@",
 		"* main",
 		"!2",
-		"node 24.6.0",
 		"o working",
 		"#",
 		"M",

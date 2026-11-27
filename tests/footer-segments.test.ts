@@ -86,7 +86,6 @@ async function createHost(
 	config.thinkingPeek.lines = 0;
 	config.footerSegments.gitBranch = false;
 	config.footerSegments.gitStatus = false;
-	config.footerSegments.runtime = false;
 	await writeFile(join(directory, "open-tui.json"), JSON.stringify(config), "utf8");
 	const contributors: Contributor[] = [];
 	const errors: string[] = [];
@@ -233,7 +232,7 @@ function assertOrder(text: string, labels: readonly string[]): void {
 }
 
 const anchors: readonly FooterBuiltinSegment[] = [
-	"cwd", "hostname", "sessionName", "git", "runtime", "timer", "context", "model", "tokens", "cost",
+	"cwd", "hostname", "sessionName", "git", "timer", "context", "model", "tokens", "cost",
 ];
 
 for (const contributorFirst of [false, true]) {
@@ -264,7 +263,7 @@ for (const contributorFirst of [false, true]) {
 			assert.equal(plain.length, 2, "contributions must not create another status row");
 			assertOrder(plain[0]!, [
 				"[1ls]", ...pair("cwd"), ...pair("hostname"), ...pair("sessionName"), ...pair("git"),
-				...pair("runtime"), ...pair("timer"), "[1le]", "[1rs]", ...pair("context"), "[1re]",
+				...pair("timer"), "[1le]", "[1rs]", ...pair("context"), "[1re]",
 			]);
 			assertOrder(plain[1]!, ["[2ls]", ...pair("model"), "[2le]", "[2rs]", ...pair("tokens"), ...pair("cost"), "[2re]"]);
 			await toggle("General", "Footer in editor border");
@@ -272,7 +271,7 @@ for (const contributorFirst of [false, true]) {
 			const embedded = frame(1200).map(stripAnsi);
 			assertOrder(embedded[0]!, [
 				"[1ls]", ...pair("sessionName"), ...pair("git"), "[1le]", "[1rs]", ...pair("cwd"),
-				...pair("hostname"), ...pair("runtime"), ...pair("timer"), ...pair("context"), "[1re]",
+				...pair("hostname"), ...pair("timer"), ...pair("context"), "[1re]",
 			]);
 			const bottom = embedded.find((line) => line.startsWith("╰"));
 			assert.ok(bottom);

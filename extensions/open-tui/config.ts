@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { IconMode } from "./icons.ts";
 
-export type SettingsLanguage = "en" | "zh";
 export type CursorStyle = "block" | "bar" | "underline";
 export type ThinkingPeekLines = 0 | 1 | 2;
 export type ToolViewMode = "native" | "compact";
@@ -17,7 +16,6 @@ export interface FooterSegments {
 	gitBranch: boolean;
 	gitStatus: boolean;
 	gitCommit: boolean;
-	runtime: boolean;
 	context: boolean;
 	/** Context progress bar and its icon; off keeps the percentage and token usage. */
 	contextBar: boolean;
@@ -59,7 +57,6 @@ export interface OpenTuiConfig {
 	inlineFooter: boolean;
 	/** Clickable `Copy` labels on code blocks, user messages, and nonempty editor drafts (fullscreen mode only). */
 	copyButtons: boolean;
-	settingsLanguage: SettingsLanguage;
 	cursorStyle: CursorStyle;
 	icons: {
 		mode: IconMode;
@@ -75,7 +72,6 @@ export const DEFAULT_CONFIG: OpenTuiConfig = {
 	header: true,
 	inlineFooter: false,
 	copyButtons: true,
-	settingsLanguage: "en",
 	cursorStyle: "block",
 	icons: {
 		mode: "auto",
@@ -87,7 +83,6 @@ export const DEFAULT_CONFIG: OpenTuiConfig = {
 		gitBranch: true,
 		gitStatus: true,
 		gitCommit: false,
-		runtime: true,
 		context: true,
 		contextBar: true,
 		tokens: true,
@@ -210,9 +205,6 @@ export function loadConfig(notify?: (msg: string, level: "warning" | "info") => 
 		config.telemetry = normalizeFlags(config.telemetry, DEFAULT_CONFIG.telemetry);
 		if (typeof config.icons !== "object" || config.icons === null || !ICON_MODES.includes(config.icons.mode)) {
 			config.icons = structuredClone(DEFAULT_CONFIG.icons);
-		}
-		if (config.settingsLanguage !== "en" && config.settingsLanguage !== "zh") {
-			config.settingsLanguage = DEFAULT_CONFIG.settingsLanguage;
 		}
 		if (config.cursorStyle !== "block" && config.cursorStyle !== "bar" && config.cursorStyle !== "underline") {
 			config.cursorStyle = DEFAULT_CONFIG.cursorStyle;

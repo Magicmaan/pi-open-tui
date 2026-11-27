@@ -1,6 +1,6 @@
 # Extension footer segments
 
-[Project overview](../README.md) · [Configuration](./configuration.md#english) · [Implementation and compatibility](./implementation.md#english)
+[Project overview](../README.md) · [Configuration](./configuration.md) · [Implementation and compatibility](./implementation.md)
 
 Extensions use `pi.events` to add text to either main footer row, including the editor borders when `inlineFooter` is enabled. No additional status row is created.
 
@@ -31,12 +31,12 @@ In inline mode, rows 1 and 2 become the top and bottom editor borders. Explicit 
 
 | Mode | Row 1 left | Row 1 right | Row 2 left | Row 2 right |
 | --- | --- | --- | --- | --- |
-| Regular | cwd, hostname, sessionName, git, runtime, timer | context | model | tokens, cost |
-| Inline | sessionName, git | cwd, hostname, runtime, timer, context | model | tokens, cost |
+| Regular | cwd, hostname, sessionName, git, timer | context | model | tokens, cost |
+| Inline | sessionName, git | cwd, hostname, timer, context | model | tokens, cost |
 
 `tokens` represents the complete token statistics group. Region/start entries precede its anchors, and region/end entries follow them. At each anchor, entries appear before or after its text. Within each placement, `order` (default `0`) sorts ascending, then `key` uses ordinary string ordering, independent of load order or locale.
 
-`priority` defaults to `-1`; higher values survive longer when space is limited. Both `order` and `priority` must be finite numbers. Built-in priorities are `cwd: 4`, `hostname/timer: 3`, `sessionName: 2`, `git: 1`, `runtime/context: 0` on row 1, and `tokens: 2`, `cost: 1`, `model: 0` on row 2.
+`priority` defaults to `-1`; higher values survive longer when space is limited. Both `order` and `priority` must be finite numbers. Built-in priorities are `cwd: 4`, `hostname/timer: 3`, `sessionName: 2`, `git: 1`, `context: 0` on row 1, and `tokens: 2`, `cost: 1`, `model: 0` on row 2.
 
 Both sides share the available row width. Shorter, nonempty `compactText` forms are tried in ascending priority order before truncating or removing lower-priority content; ties follow display order. A row without visible contributions retains its existing layout.
 

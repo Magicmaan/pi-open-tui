@@ -2,12 +2,10 @@ import type { Usage } from "@earendil-works/pi-ai";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { GitStatus } from "./git.ts";
 import { emptyGitStatus } from "./git.ts";
-import type { RuntimeInfo } from "./runtime.ts";
 import { finiteOrZero, formatProviderLabel } from "./utils.ts";
 
 export interface FooterState {
 	git: GitStatus;
-	runtime: RuntimeInfo | null;
 	workingSince: number | undefined;
 	lastDoneIn: number | undefined;
 }
@@ -76,7 +74,6 @@ export function invalidateUsageCache(): void {
 export function createInitialState(): FooterState {
 	return {
 		git: emptyGitStatus(),
-		runtime: null,
 		workingSince: undefined,
 		lastDoneIn: undefined,
 	};

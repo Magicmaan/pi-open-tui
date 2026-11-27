@@ -1,13 +1,13 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type OpenTuiConfig, DEFAULT_CONFIG, ensureConfigExists, loadConfig, saveConfig } from "./config.ts";
 import { installCopyButtons, markCopyScope } from "./copy-buttons.ts";
+import { addMessageDivider } from "./message-divider.ts";
 import { installEditor } from "./editor.ts";
 import { installFooter } from "./footer.ts";
 import { createFooterSegments } from "./footer-segments.ts";
 import { installHeader } from "./header.ts";
 import { emptyGitStatus } from "./git.ts";
 import { GitStatusRefresher } from "./git-refresh.ts";
-import { readRuntimeInfo } from "./runtime.ts";
 import { SessionLifecycle } from "./session-lifecycle.ts";
 import { registerSettingsCommand } from "./settings-command.ts";
 import { formatTurnTelemetry, TurnTelemetryTracker } from "./telemetry.ts";
@@ -190,21 +190,10 @@ export default function (pi: ExtensionAPI) {
 		}, immediate);
 	};
 
-	const refreshRuntime = async (ctx: ExtensionContext) => {
-		if (!sessionLifecycle.isCurrent()) return;
-		const generation = sessionLifecycle.currentGeneration();
-		const cwd = ctx.cwd;
-		const runtime = await readRuntimeInfo(cwd);
-		if (!sessionLifecycle.isCurrent(generation)) return;
-		state.runtime = runtime;
-		requestFooterRender?.();
-	};
-
 	const refreshInteractiveState = (ctx: ExtensionContext, project = false) => {
 		if (!sessionLifecycle.isCurrent() || !ctx.hasUI) return;
 		if (project) {
 			scheduleGitRefresh(ctx, true);
-			void refreshRuntime(ctx);
 		}
 		requestFooterRender?.();
 	};
@@ -393,7 +382,7 @@ export default function (pi: ExtensionAPI) {
 		() => resolveGlyphs(config.icons.mode),
 	);
 
-	pi.registerMarkdownTransformer(markCopyScope);
+	pi.registerMarkdownTransformer((markdown, context) => addMessageDivider(markCopyScope(markdown, context), context));
 
 	registerSettingsCommand(pi, {
 		getConfig: () => config,
@@ -403,9 +392,7 @@ export default function (pi: ExtensionAPI) {
 			const copyButtonsChanged = config.copyButtons !== newConfig.copyButtons;
 			const thinkingPeekLinesChanged = config.thinkingPeek.lines !== newConfig.thinkingPeek.lines;
 			if (!saveConfig(newConfig)) {
-				lastCtx?.ui.notify(newConfig.settingsLanguage === "zh"
-					? "open-tui 设置本次生效，但未保存到磁盘。请检查配置目录权限和可用空间。"
-					: "open-tui settings apply for this session but could not be saved. Check configuration directory permissions and free space.", "warning");
+				lastCtx?.ui.notify("open-tui settings apply for this session but could not be saved. Check configuration directory permissions and free space.", "warning");
 			}
 			config = newConfig;
 			if (newConfig.thinkingPeek.lines === 0 || !newConfig.enabled) {

@@ -240,7 +240,7 @@ test("toggles live TPS from the Footer tab", async () => {
 	const settings = await openSettings();
 
 	settings.press("\t", 2);
-	settings.press("\x1b[B", 9);
+	settings.press("\x1b[B", 8);
 	assert.match(selectedLine(settings.component), /Live TPS/);
 
 	settings.component.handleInput("\r");
@@ -261,32 +261,26 @@ test("configures telemetry from its own tab", async () => {
 	assert.equal(settings.getConfig().telemetry.tps, false);
 });
 
-test("supports localized settings and keyboard shortcuts", async () => {
+test("uses English settings and keyboard shortcuts", async () => {
 	const settings = await openSettings();
-	assert.match(settings.component.render(80).join("\n"), /Open TUI Settings.*General.*Language/s);
+	const output = settings.component.render(80).join("\n");
+	assert.match(output, /Open TUI Settings.*General.*Override header/s);
+	assert.doesNotMatch(output, /Language/);
+	assert.equal("settingsLanguage" in settings.getConfig(), false);
 
-	settings.press("\x1b[B", 2);
-	settings.component.handleInput(" ");
-	assert.equal(settings.getConfig().settingsLanguage, "zh");
-	assert.match(settings.component.render(80).join("\n"), /Open TUI 设置.*常规.*语言.*简体中文/s);
-	assert.match(selectedLine(settings.component), /语言/);
-
-	const reopened = await openSettings(structuredClone(settings.getConfig()));
-	assert.match(reopened.component.render(80).join("\n"), /Open TUI 设置.*简体中文/s);
-
-	reopened.press("\x1b[B", 2);
-	reopened.component.handleInput("\x1b[C");
-	assert.match(reopened.component.render(80).join("\n"), /\[外观\].*图标模式.*光标样式/s);
-	reopened.component.handleInput("\x1b[D");
-	assert.match(selectedLine(reopened.component), /语言/);
-	reopened.component.handleInput("q");
-	assert.equal(reopened.isClosed(), true);
+	settings.press("\x1b[B");
+	settings.component.handleInput("\x1b[C");
+	assert.match(settings.component.render(80).join("\n"), /\[Appearance\].*Icon mode.*Cursor style/s);
+	settings.component.handleInput("\x1b[D");
+	assert.match(selectedLine(settings.component), /Override header/);
+	settings.component.handleInput("q");
+	assert.equal(settings.isClosed(), true);
 });
 
 test("configures inline footer from General settings", async () => {
 	const settings = await openSettings();
-	// Headers are skipped: Enabled → Header → Language → Thinking peek → Copy buttons → Tool view → Footer in editor border.
-	settings.press("\x1b[B", 6);
+	// Headers are skipped: Enabled → Header → Thinking peek → Copy buttons → Tool view → Footer in editor border.
+	settings.press("\x1b[B", 5);
 	assert.match(selectedLine(settings.component), /Footer in editor border/);
 	settings.component.handleInput(" ");
 	assert.equal(settings.getConfig().inlineFooter, true);
@@ -295,8 +289,8 @@ test("configures inline footer from General settings", async () => {
 test("toggles copy buttons from General settings", async () => {
 	const settings = await openSettings();
 	assert.equal(settings.getConfig().copyButtons, true);
-	// Enabled → Header → Language → Thinking peek → Copy buttons
-	settings.press("\x1b[B", 4);
+	// Enabled → Header → Thinking peek → Copy buttons
+	settings.press("\x1b[B", 3);
 	assert.match(selectedLine(settings.component), /Copy buttons/);
 	settings.component.handleInput(" ");
 	assert.equal(settings.getConfig().copyButtons, false);
@@ -306,8 +300,8 @@ test("toggling tool view settings keeps the other tool view options", async () =
 	const config = structuredClone(DEFAULT_CONFIG);
 	config.toolView.exclude = ["subagent_wait"];
 	const settings = await openSettings(config);
-	// Enabled → Header → Language → Thinking peek → Copy buttons → Tool view
-	for (let i = 0; i < 5; i++) settings.component.handleInput("\x1b[B");
+	// Enabled → Header → Thinking peek → Copy buttons → Tool view
+	for (let i = 0; i < 4; i++) settings.component.handleInput("\x1b[B");
 	assert.match(selectedLine(settings.component), /Tool view/);
 	settings.component.handleInput(" ");
 	settings.component.handleInput("\x1b[B");
@@ -338,7 +332,7 @@ test("toggles the header without resetting a disabled slot and warns when persis
 	const ctx = {
 		hasUI: true,
 		mode: "tui",
-		// Git/runtime probes spawn in cwd; keeping them out of agentDir lets Windows delete it.
+		// Git probes spawn in cwd; keeping them out of agentDir lets Windows delete it.
 		cwd: process.cwd(),
 		ui: {
 			setFooter() {},
@@ -385,7 +379,7 @@ test("configures the extension status line with Space", async () => {
 	const settings = await openSettings();
 	settings.component.handleInput("\x1b[C");
 	settings.component.handleInput("\x1b[C");
-	for (let i = 0; i < 12; i++) settings.component.handleInput("\x1b[B");
+	for (let i = 0; i < 11; i++) settings.component.handleInput("\x1b[B");
 	assert.match(selectedLine(settings.component), /Extension status line/);
 
 	settings.component.handleInput(" ");
@@ -393,41 +387,33 @@ test("configures the extension status line with Space", async () => {
 	assert.match(selectedLine(settings.component), /Extension status line/);
 });
 
-// Width, height, and localization.
-test("keeps localized settings and values within narrow widths", async () => {
-	const config = structuredClone(DEFAULT_CONFIG);
-	config.settingsLanguage = "zh";
-	const settings = await openSettings(config);
-
+// Width and height.
+test("keeps settings and values within narrow widths", async () => {
+	const settings = await openSettings();
 	for (const width of [24, 36, 48]) {
 		const lines = settings.component.render(width);
 		for (const line of lines) {
 			assert.ok(visibleWidth(line) <= width, `${visibleWidth(line)} > ${width}: ${line}`);
 		}
-		const output = lines.join("\n");
-		assert.match(output, /开启/);
-		settings.press("\x1b[B", 2);
-		assert.match(selectedLine(settings.component, width), /简体中文/);
-		settings.press("\x1b[A", 2);
+		assert.match(lines.join("\n"), /On/);
+		settings.press("\x1b[B");
+		assert.match(selectedLine(settings.component, width), /On/);
+		settings.press("\x1b[A");
 	}
 });
 
 test("keeps every Footer selection visible in short terminals", async () => {
-	for (const language of ["en", "zh"] as const) {
-		for (const width of [24, 36, 48, 80]) {
-			const config = structuredClone(DEFAULT_CONFIG);
-			config.settingsLanguage = language;
-			const settings = await openSettings(config);
-			settings.terminal.columns = width;
-			settings.terminal.rows = 12;
-			settings.press("\t", 2);
-			for (let i = 0; i < 16; i++) {
-				const lines = settings.component.render(width);
-				assert.ok(lines.length <= 12, `${language} ${width}x12: ${lines.length} rows`);
-				assert.ok(lines.slice(0, 12).some((line) => line.includes("→ ")));
-				for (const line of lines) assert.ok(visibleWidth(line) <= width);
-				settings.component.handleInput("\x1b[B");
-			}
+	for (const width of [24, 36, 48, 80]) {
+		const settings = await openSettings();
+		settings.terminal.columns = width;
+		settings.terminal.rows = 12;
+		settings.press("\t", 2);
+		for (let i = 0; i < 15; i++) {
+			const lines = settings.component.render(width);
+			assert.ok(lines.length <= 12, `${width}x12: ${lines.length} rows`);
+			assert.ok(lines.slice(0, 12).some((line) => line.includes("→ ")));
+			for (const line of lines) assert.ok(visibleWidth(line) <= width);
+			settings.component.handleInput("\x1b[B");
 		}
 	}
 });
@@ -435,7 +421,7 @@ test("keeps every Footer selection visible in short terminals", async () => {
 test("relayouts on height and width changes without losing the selection", async () => {
 	const settings = await openSettings();
 	settings.press("\t", 2);
-	settings.press("\x1b[B", 14);
+	settings.press("\x1b[B", 13);
 	assert.match(selectedLine(settings.component), /Capitalize provider name/);
 
 	for (const [width, rows] of [[80, 12], [80, 24], [48, 12], [24, 12], [36, 12], [80, 24]] as const) {
@@ -451,25 +437,20 @@ test("relayouts on height and width changes without losing the selection", async
 });
 
 test("preserves long Footer labels' current values at narrow widths", async () => {
-	for (const language of ["en", "zh"] as const) {
-		const config = structuredClone(DEFAULT_CONFIG);
-		config.settingsLanguage = language;
-		const settings = await openSettings(config);
-		settings.press("\t", 2);
-		settings.press("\x1b[B", 12);
-		for (const id of ["extensionStatuses", "extensionSegments", "capitalizeProviderName", "nerdIconSpacing"] as const) {
-			for (const toggle of [false, true]) {
-				if (toggle) settings.component.handleInput(" ");
-				const enabled = settings.getConfig().footerSegments[id];
-				const value = language === "en" ? (enabled ? "On" : "Off") : (enabled ? "开启" : "关闭");
-				for (const width of [24, 36, 48, 60]) {
-					const line = selectedLine(settings.component, width);
-					assert.ok(line.trimEnd().endsWith(`: ${value}`), line);
-					assert.ok(visibleWidth(line) <= width);
-				}
+	const settings = await openSettings();
+	settings.press("\t", 2);
+	settings.press("\x1b[B", 11);
+	for (const id of ["extensionStatuses", "extensionSegments", "capitalizeProviderName", "nerdIconSpacing"] as const) {
+		for (const toggle of [false, true]) {
+			if (toggle) settings.component.handleInput(" ");
+			const value = settings.getConfig().footerSegments[id] ? "On" : "Off";
+			for (const width of [24, 36, 48, 60]) {
+				const line = selectedLine(settings.component, width);
+				assert.ok(line.trimEnd().endsWith(`: ${value}`), line);
+				assert.ok(visibleWidth(line) <= width);
 			}
-			settings.component.handleInput("\x1b[B");
 		}
+		settings.component.handleInput("\x1b[B");
 	}
 });
 
@@ -478,7 +459,6 @@ test("normalizes invalid settings values", (t) => {
 	preserveEnvironment(t, ["PI_CODING_AGENT_DIR"]);
 	process.env.PI_CODING_AGENT_DIR = agentDir;
 	writeFileSync(join(agentDir, "open-tui.json"), JSON.stringify({
-		settingsLanguage: "de",
 		cursorStyle: "invalid",
 		header: "no",
 		inlineFooter: "yes",
@@ -488,7 +468,6 @@ test("normalizes invalid settings values", (t) => {
 		fullscreen: { wheelScrollLines: 10 },
 	}), "utf8");
 	const loaded = loadConfig();
-	assert.equal(loaded.settingsLanguage, "en");
 	assert.equal(loaded.cursorStyle, "block");
 	assert.equal(loaded.header, true);
 	assert.equal(loaded.inlineFooter, false);
@@ -501,8 +480,8 @@ test("normalizes invalid settings values", (t) => {
 test("cycles the thinking peek line count from General settings", async () => {
 	const config = structuredClone(DEFAULT_CONFIG);
 	const settings = await openSettings(config);
-	// Enabled → Header → Language → Thinking peek
-	settings.press("\x1b[B", 3);
+	// Enabled → Header → Thinking peek
+	settings.press("\x1b[B", 2);
 	assert.match(selectedLine(settings.component), /Thinking peek/);
 	assert.match(selectedLine(settings.component), /1 line/);
 	settings.component.handleInput("\r");

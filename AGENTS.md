@@ -5,7 +5,7 @@
 - `extensions/open-tui/` contains the TypeScript extension source.
 - `tests/` contains the `node:test` test files.
 - `assets/` contains repository and package images.
-- `README.md` and `README.zh-CN.md` document user-facing behavior in English and Simplified Chinese.
+- `README.md` documents user-facing behavior in English.
 
 ## Development Commands
 
@@ -35,7 +35,7 @@ Use `npm test` for the full test suite and `npm run typecheck` for the strict Ty
 
 - Add or update focused `node:test` coverage for behavior changes.
 - Run the relevant tests and `npm run typecheck` before finishing. For a full check, run `npm test && npm run typecheck`.
-- When settings, configuration, or other user-visible behavior changes, update both README files where applicable.
+- When settings, configuration, or other user-visible behavior changes, update `README.md` where applicable.
 - Every version bump must include a matching entry in `CHANGELOG.md`, following Pi's package changelog format: newest first, a `## [x.y.z] - YYYY-MM-DD` heading that matches the `package.json` version, and simple, clear descriptions grouped under `### New Features`, `### Breaking Changes`, `### Added`, `### Changed`, `### Fixed`, and `### Removed` as applicable.
 - Use temporary directories for config and Git checks; do not write to the developer's real agent directory.
 - Do not edit `package-lock.json` unless dependency metadata changes.

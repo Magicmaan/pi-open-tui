@@ -14,7 +14,7 @@ import {
 	truncateToWidth,
 	visibleWidth,
 } from "@earendil-works/pi-tui";
-import type { CursorStyle, IconMode, OpenTuiConfig, SettingsLanguage, ThinkingPeekLines } from "./config.ts";
+import type { CursorStyle, IconMode, OpenTuiConfig, ThinkingPeekLines } from "./config.ts";
 
 interface SettingItem {
 	id: string;
@@ -36,7 +36,6 @@ type Tab = "features" | "icons" | "segments" | "telemetry";
 const TABS: Tab[] = ["features", "icons", "segments", "telemetry"];
 
 const COPY = {
-	en: {
 		title: "Open TUI Settings",
 		tabs: { features: "General", icons: "Appearance", segments: "Footer", telemetry: "Telemetry" },
 		sections: {
@@ -48,7 +47,6 @@ const COPY = {
 			editor: "Editor",
 			location: "Location",
 			git: "Git",
-			runtime: "Runtime",
 			usage: "Usage",
 			other: "Other",
 			measurements: "Measurements",
@@ -62,7 +60,6 @@ const COPY = {
 			thinkingPeek: "Thinking peek",
 			toolView: "Tool view",
 			extensionTools: "Compact extension tools",
-			language: "Language",
 			cursorStyle: "Cursor style",
 			iconMode: "Icon mode",
 			cwd: "CWD",
@@ -71,7 +68,6 @@ const COPY = {
 			gitBranch: "Git branch",
 			gitStatus: "Git status",
 			gitCommit: "Git tag (detached HEAD)",
-			runtime: "Project runtime",
 			context: "Context usage",
 			contextBar: "Context bar",
 			tokens: "Session tokens",
@@ -91,74 +87,12 @@ const COPY = {
 			off: "Off",
 			thinkingPeek: { off: "Off", one: "1 line", two: "2 lines" },
 			toolView: { native: "Native", compact: "Compact" },
-			languages: { en: "English", zh: "简体中文" },
 			cursorStyles: { block: "Block", bar: "Bar", underline: "Underline" },
 			icons: { auto: "Auto", nerd: "Nerd", unicode: "Unicode", ascii: "ASCII" },
 		},
-	},
-	zh: {
-		title: "Open TUI 设置",
-		tabs: { features: "常规", icons: "外观", segments: "底栏", telemetry: "遥测" },
-		sections: {
-			extension: "扩展",
-			interface: "界面",
-			messages: "消息与工具",
-			footer: "底栏",
-			icons: "图标",
-			editor: "输入框",
-			location: "位置",
-			git: "Git",
-			runtime: "运行环境",
-			usage: "用量",
-			other: "其他",
-			measurements: "测量指标",
-		},
-		hint: "Tab/Shift+Tab/←/→：切页 · ↑/↓：移动 · Enter/Space：更改 · Esc/q：关闭",
-		labels: {
-			enabled: "启用",
-			header: "覆盖顶部信息栏",
-			inlineFooter: "底栏嵌入输入框",
-			copyButtons: "复制按钮",
-			thinkingPeek: "思考预览",
-			toolView: "工具视图",
-			extensionTools: "紧凑显示扩展工具",
-			language: "语言",
-			cursorStyle: "光标样式",
-			iconMode: "图标模式",
-			cwd: "当前目录",
-			hostname: "主机名",
-			sessionName: "会话名",
-			gitBranch: "Git 分支",
-			gitStatus: "Git 状态",
-			gitCommit: "Git 标签（分离 HEAD）",
-			runtime: "项目运行环境",
-			context: "上下文用量",
-			contextBar: "上下文进度条",
-			tokens: "会话 Token",
-			cost: "会话费用",
-			extensionStatuses: "扩展状态行",
-			extensionSegments: "扩展底栏片段",
-			capitalizeProviderName: "提供商名称首字母大写",
-			nerdIconSpacing: "Nerd 图标后额外留空",
-			liveTps: "实时 TPS",
-			totalDuration: "总耗时",
-			tokenCounts: "单次运行 Token",
-			stallDetails: "停顿详情",
-			costRate: "每百万 Token 单价",
-		},
-		values: {
-			on: "开启",
-			off: "关闭",
-			thinkingPeek: { off: "关闭", one: "单行", two: "双行" },
-			toolView: { native: "原生", compact: "紧凑" },
-			languages: { en: "English", zh: "简体中文" },
-			cursorStyles: { block: "块", bar: "竖线", underline: "下划线" },
-			icons: { auto: "自动", nerd: "Nerd", unicode: "Unicode", ascii: "ASCII" },
-		},
-	},
 } as const;
 
-type SettingsCopy = (typeof COPY)[SettingsLanguage];
+type SettingsCopy = typeof COPY;
 
 function formatThinkingPeekLines(lines: ThinkingPeekLines, copy: SettingsCopy): string {
 	const values = [copy.values.thinkingPeek.off, copy.values.thinkingPeek.one, copy.values.thinkingPeek.two];
@@ -184,10 +118,6 @@ function cycleIconMode(config: OpenTuiConfig): OpenTuiConfig {
 
 function toggleEnabled(config: OpenTuiConfig): OpenTuiConfig {
 	return { ...config, enabled: !config.enabled };
-}
-
-function toggleLanguage(config: OpenTuiConfig): OpenTuiConfig {
-	return { ...config, settingsLanguage: config.settingsLanguage === "en" ? "zh" : "en" };
 }
 
 function cycleCursorStyle(config: OpenTuiConfig): OpenTuiConfig {
@@ -223,7 +153,6 @@ function buildFeaturesItems(config: OpenTuiConfig, copy: SettingsCopy): SettingG
 			label: copy.sections.interface,
 			items: [
 				{ id: "header", label: copy.labels.header, currentValue: flag(config.header) },
-				{ id: "settingsLanguage", label: copy.labels.language, currentValue: copy.values.languages[config.settingsLanguage] },
 			],
 		},
 		{
@@ -278,17 +207,11 @@ function buildSegmentsItems(config: OpenTuiConfig, copy: SettingsCopy): SettingG
 			],
 		},
 		{
-			label: copy.sections.runtime,
+			label: copy.sections.usage,
 			items: [
-				{ id: "runtime", label: copy.labels.runtime, currentValue: flag(segs.runtime) },
 				{ id: "context", label: copy.labels.context, currentValue: flag(segs.context) },
 				{ id: "contextBar", label: copy.labels.contextBar, currentValue: flag(segs.contextBar) },
 				{ id: "liveTps", label: copy.labels.liveTps, currentValue: flag(segs.liveTps) },
-			],
-		},
-		{
-			label: copy.sections.usage,
-			items: [
 				{ id: "tokens", label: copy.labels.tokens, currentValue: flag(segs.tokens) },
 				{ id: "cost", label: copy.labels.cost, currentValue: flag(segs.cost) },
 			],
@@ -325,7 +248,7 @@ function buildTelemetryItems(config: OpenTuiConfig, copy: SettingsCopy): Setting
 }
 
 function buildItems(tab: Tab, config: OpenTuiConfig): SettingRow[] {
-	const copy = COPY[config.settingsLanguage];
+	const copy = COPY;
 	let groups: SettingGroup[];
 	switch (tab) {
 		case "features": groups = buildFeaturesItems(config, copy); break;
@@ -351,7 +274,6 @@ function handleSettingChange(
 		if (itemId === "header") return { ...config, header: !config.header };
 		if (itemId === "inlineFooter") return { ...config, inlineFooter: !config.inlineFooter };
 		if (itemId === "copyButtons") return { ...config, copyButtons: !config.copyButtons };
-		if (itemId === "settingsLanguage") return toggleLanguage(config);
 		if (itemId === "thinkingPeek") return cycleThinkingPeek(config);
 		if (itemId === "toolView") {
 			return { ...config, toolView: { ...config.toolView, mode: config.toolView.mode === "native" ? "compact" : "native" } };
@@ -572,7 +494,7 @@ class SettingsUi implements SettingsUiHandle {
 	): void {
 		this.layoutWidth = width;
 		this.layoutRows = this.tui.terminal.rows;
-		const copy = COPY[this.config.settingsLanguage];
+		const copy = COPY;
 		this.container.clear();
 		this.container.addChild(new Text(this.theme.bold(this.theme.fg("accent", copy.title)), 1, 0));
 

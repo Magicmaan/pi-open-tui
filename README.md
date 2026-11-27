@@ -1,7 +1,5 @@
 # pi-open-tui
 
-**English** | [简体中文](./README.zh-CN.md)
-
 A polished terminal interface for the [Pi](https://pi.dev) coding agent.
 
 ![pi-open-tui preview](https://raw.githubusercontent.com/OldSuns/pi-open-tui/main/assets/preview_dashboard_1.png)
@@ -9,14 +7,15 @@ A polished terminal interface for the [Pi](https://pi.dev) coding agent.
 ## Highlights
 
 - **Pi header** with model, thinking level, working directory, and useful slash-command hints
-- **Responsive footer** with Git state, detected runtime, context usage, tokens, cost, and extension status
+- **Responsive footer** with Git state, context usage, tokens, cost, and extension status
 - **Framed editor** with block, bar, and underline cursors, preserving compatible editors from other extensions
-- **Project awareness** for 50+ runtimes and detailed Git state, including ahead/behind, staged, modified, untracked, stash, and detached HEAD
+- **Project awareness** with detailed Git state, including ahead/behind, staged, modified, untracked, stash, and detached HEAD
 - **Turn telemetry** with generation speed, time to first token, duration, stalls, tokens, and cost rate
+- **Message dividers** above every user and assistant response for clearer transcript separation
 - **Thinking peek** with a live preview of hidden reasoning while the model works
 - **Compact tool view** with edit/write previews and optional support for extension and MCP tools
 - **Fullscreen Copy buttons** for code blocks, user messages, and input drafts
-- **Interactive settings** in English and Simplified Chinese through `/open-tui`
+- **Interactive settings** through `/open-tui`
 
 ## Requirements
 
@@ -49,13 +48,13 @@ See [icon detection and spacing](./docs/configuration.md#icons) for automatic se
 
 ## Configuration
 
-Run `/open-tui` to open the settings dialog. Its **General**, **Appearance**, **Footer**, and **Telemetry** tabs are available in English and Simplified Chinese and adapt to the terminal size. Use Tab/Shift+Tab or ←/→ to switch tabs, ↑/↓ to move, Enter/Space to change a value, and Esc/q to close.
+Run `/open-tui` to open the settings dialog. Its **General**, **Appearance**, **Footer**, and **Telemetry** tabs adapt to the terminal size. Use Tab/Shift+Tab or ←/→ to switch tabs, ↑/↓ to move, Enter/Space to change a value, and Esc/q to close.
 
 Settings are stored in `open-tui.json` inside Pi's agent directory (default: `~/.pi/agent`; overridden by `PI_CODING_AGENT_DIR`). If saving fails, a warning explains that the change applies only to the current session.
 
 | Setting | Where to find it | Default |
 | --- | --- | --- |
-| Header and settings language | General → Interface | Header on, English |
+| Header | General → Interface | On |
 | Thinking peek | General → Messages & tools | 1 line |
 | Copy buttons | General → Messages & tools | On, fullscreen only |
 | Tool view | General → Messages & tools | Native |
@@ -63,11 +62,11 @@ Settings are stored in `open-tui.json` inside Pi's agent directory (default: `~/
 | Icons and cursor style | Appearance | Auto icons, block cursor |
 | Footer fields and telemetry measurements | Footer / Telemetry | Individually configurable |
 
-Selecting **Tool view: Compact** reveals **Compact extension tools** as a child setting. Switching back to Native hides it and retains its value. The [configuration reference](./docs/configuration.md#english) contains the complete JSON defaults, every option, and tool exclusions.
+Selecting **Tool view: Compact** reveals **Compact extension tools** as a child setting. Switching back to Native hides it and retains its value. The [configuration reference](./docs/configuration.md) contains the complete JSON defaults, every option, and tool exclusions.
 
 ## Header, footer, and editor
 
-The header provides model and project context with command hints. The two main footer rows keep location, Git state, runtime, a working/done timer, context usage, model details, tokens, and cost visible as space allows. Fields can be toggled individually; the layout shortens or hides lower-priority information in narrow terminals.
+The header provides model and project context with command hints. The two main footer rows keep location, Git state, a working/done timer, context usage, model details, tokens, and cost visible as space allows. Fields can be toggled individually; the layout shortens or hides lower-priority information in narrow terminals.
 
 Git status refreshes after tool execution, including commits on the current branch. Rapid tool activity is combined into periodic refreshes, with any pending refresh expedited when the agent run ends.
 
@@ -85,7 +84,7 @@ After each complete agent run, pi-open-tui shows one transient result, combining
 
 TPS measures provider-reported output tokens over generation time, including waiting and stalls but excluding tool execution between turns. The working timer also shows an estimated live speed such as `~54 tok/s` during streaming. The `$ / M` field is the effective rate per million tokens for the run; the footer shows cumulative session cost.
 
-Toggle notification fields under **Telemetry → Measurements**, or live speed under **Footer → Runtime → Live TPS**. See [measurement definitions](./docs/implementation.md#usage-and-telemetry) for formulas, timing boundaries, and cache accounting.
+Toggle notification fields under **Telemetry → Measurements**, or live speed under **Footer → Usage → Live TPS**. See [measurement definitions](./docs/implementation.md#usage-and-telemetry) for formulas, timing boundaries, and cache accounting.
 
 ## Thinking peek
 
@@ -148,8 +147,8 @@ Toggle **General → Messages & tools → Copy buttons** to enable or disable th
 
 ## Documentation
 
-- [Configuration reference](./docs/configuration.md#english) — complete defaults, options, and icon selection
-- [Implementation and compatibility](./docs/implementation.md#english) — measurement formulas, layout, rendering, and lifecycle
+- [Configuration reference](./docs/configuration.md) — complete defaults, options, and icon selection
+- [Implementation and compatibility](./docs/implementation.md) — measurement formulas, layout, rendering, and lifecycle
 - [Extension footer segments](./docs/footer-segments.md) — public events and an integration example for extension authors
 - [Changelog](./CHANGELOG.md) — released and upcoming changes
 
@@ -170,11 +169,11 @@ This project builds on several Pi community packages:
 
 - **[pi-haiku](https://github.com/nnocte/pi-haiku)** — two-line footer structure and working timer
 - **[pi-claude-code-tui](https://github.com/Phoobobo/pi-claude-code-tui)** — Pi logo artwork and rounded editor border technique
-- **[pi-zentui](https://github.com/lmilojevicc/pi-zentui)** — Starship-style footer segments, runtime detection, session lifecycle, and settings UI pattern
+- **[pi-zentui](https://github.com/lmilojevicc/pi-zentui)** — Starship-style footer segments, session lifecycle, and settings UI pattern
 - **[pi-tps](https://github.com/monotykamary/pi-tps)** — turn timing, stall detection, and conservative TPS measurement
 - **[pi-polish](https://github.com/Pringled/pi-extensions/blob/main/packages/pi-polish)** — compact tool-call rows and syntax-highlighted edit diffs
 
-The logo artwork is derived from Pi's official install script (`pi.dev/install.sh`). Runtime detection and Git porcelain parsing borrow structure from `pi-zentui`.
+The logo artwork is derived from Pi's official install script (`pi.dev/install.sh`). Git porcelain parsing borrows structure from `pi-zentui`.
 
 Special thanks to the **[LINUX DO](https://linux.do)** community for its support.
 
